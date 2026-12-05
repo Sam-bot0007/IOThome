@@ -1,5 +1,5 @@
 /* network first, fall back to the saved copy when offline */
-const C = "studio-v1";
+const C = "studio-v2";
 self.addEventListener("install", (e) => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
