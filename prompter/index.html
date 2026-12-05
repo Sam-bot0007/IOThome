@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>influanced Prompter</title>
+<meta name="description" content="Teleprompter with camera, voice scrolling and one-tap save to Photos.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prompter">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--brand:#0000FA;--bg:#000;--ink:#fff;--muted:rgba(255,255,255,.6);--line:rgba(255,255,255,.14);--card:rgba(255,255,255,.07);--f-d:"Outfit","Avenir Next",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--f-b);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.hidden{display:none!important}
+/* library */
+#lib{min-height:100%;padding:calc(var(--st) + 18px) 18px calc(var(--sb) + 28px);max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;justify-content:space-between}
+.wm{font-family:var(--f-d);font-weight:800;font-size:1.5rem;letter-spacing:-.045em;position:relative}
+.wm .i{position:relative}.wm .i::after{content:"";position:absolute;left:50%;top:.02em;width:.26em;height:.26em;border-radius:50%;background:var(--brand);transform:translateX(-50%)}
+.wm .dotless{color:transparent;position:relative}.wm .dotless::before{content:"ı";position:absolute;left:0;color:#fff}
+h1{font-family:var(--f-d);font-size:2rem;letter-spacing:-.03em;margin:6px 0 0;line-height:1.05}
+.sub{color:var(--muted);margin:0;font-size:.92rem}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:11px 18px;font-weight:600;font-size:.92rem}
+.btn.pri{background:var(--brand);border-color:var(--brand)}
+.btn.sm{padding:8px 14px;font-size:.82rem}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;align-items:center;gap:12px;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:left;width:100%}
+.item .t{flex:1;min-width:0;font-weight:650;font-size:1rem;line-height:1.3}
+.item .m{font-size:.75rem;color:var(--muted);margin-top:4px}
+.item .go{width:40px;height:40px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex:none;font-size:1.1rem}
+.empty{padding:28px 18px;border-radius:22px;border:1.5px dashed var(--line);text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
+textarea{width:100%;min-height:140px;border-radius:16px;border:1px solid var(--line);background:#0d0d0f;color:#fff;padding:14px;font:inherit;font-size:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{font-size:.8rem;color:var(--muted);line-height:1.45}
+.del{background:none;border:0;color:var(--muted);font-size:1.2rem;padding:6px}
+/* studio */
+#studio{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:manipulation}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.shade{position:absolute;left:0;right:0;top:0;height:62%;background:linear-gradient(#000 0,rgba(0,0,0,.82) 55%,rgba(0,0,0,0));pointer-events:none;transition:opacity .3s}
+.shade.light{opacity:.55}
+.bar{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 24px) 12px 6px;display:flex;align-items:center;gap:8px;z-index:5}
+.chip{border:0;border-radius:999px;padding:8px 13px;font-size:.78rem;font-weight:650;background:rgba(40,40,46,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.chip.on{background:#fff;color:#000}
+.seg{display:flex;background:rgba(40,40,46,.72);border-radius:999px;padding:3px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.seg .chip{background:none}.seg .chip.on{background:#fff;color:#000}
+.sp{flex:1}
+.rec-time{font-variant-numeric:tabular-nums;font-weight:700;font-size:.85rem;background:#ff3b30;border-radius:8px;padding:3px 8px}
+/* text */
+.text{position:absolute;left:0;right:0;top:calc(var(--st) + 72px);height:44%;overflow:hidden;z-index:3;padding:0 22px;-webkit-mask-image:linear-gradient(transparent 0,#000 12%,#000 82%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 12%,#000 82%,transparent 100%)}
+.text .inner{position:absolute;left:22px;right:22px;top:14%;font-family:var(--f-d);font-weight:800;letter-spacing:-.02em;line-height:1.22;display:flex;flex-direction:column;gap:.5em;transition:transform .45s cubic-bezier(.2,.8,.2,1);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.text.noanim .inner{transition:none}
+.text.mirror{transform:scaleX(-1)}
+.ln{opacity:.42;transition:opacity .25s}.ln.cur{opacity:1}.ln.past{opacity:.18}
+.ln [data-w].said{opacity:.4}
+.ln [data-w].now{color:#8C8CFF;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.16em}
+.end{opacity:.35;font-size:.55em}
+.lens{position:absolute;left:50%;top:calc(var(--st) + 4px);transform:translateX(-50%);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.45);z-index:6;pointer-events:none}
+.tapzones{position:absolute;left:0;right:0;top:calc(var(--st) + 72px);height:44%;z-index:4;display:flex}
+.tapzones div{flex:1}.tapzones div:first-child{flex:.45}
+/* bottom */
+.bottom{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:14px 18px calc(var(--sb) + 18px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.side{width:96px;display:flex;justify-content:center}
+.shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:none;display:grid;place-items:center;padding:0}
+.shutter span{width:62px;height:62px;border-radius:50%;background:#ff3b30;transition:all .25s cubic-bezier(.2,.8,.2,1)}
+.shutter.on span{width:30px;height:30px;border-radius:8px}
+.round{width:54px;height:54px;border-radius:50%;border:0;background:rgba(40,40,46,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:.72rem;font-weight:700;display:grid;place-items:center;text-align:center;line-height:1.1}
+.round.on{background:#fff;color:#000}
+.heard{position:absolute;left:18px;right:18px;bottom:calc(var(--sb) + 112px);z-index:5;text-align:center;font-size:.8rem;color:rgba(255,255,255,.75);min-height:1.2em;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{position:absolute;left:0;right:0;top:calc(var(--st) + 72px + 44%);height:3px;background:rgba(255,255,255,.18);z-index:5}.prog span{display:block;height:100%;width:0;background:var(--brand);transition:width .3s}
+.count{position:absolute;inset:0;z-index:20;display:grid;place-items:center;font-family:var(--f-d);font-weight:800;font-size:9rem;background:rgba(0,0,0,.3);pointer-events:none}
+/* sheets */
+.sheet-bg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:86%;overflow:auto;background:rgba(28,28,32,.97);border-radius:26px 26px 0 0;padding:18px 18px calc(var(--sb) + 20px);display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
+.sheet h3{margin:0;font-family:var(--f-d);font-size:1.25rem}
+.set{display:flex;flex-direction:column;gap:6px;font-size:.85rem}.set span{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--brand)}
+.lbl{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+video.review{width:100%;max-height:52vh;border-radius:16px;background:#000}
+.msg{position:absolute;left:16px;right:16px;bottom:calc(var(--sb) + 120px);z-index:8;background:rgba(28,28,32,.95);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:.88rem;line-height:1.45}
+.msg b{font-size:1rem}
+</style>
+</head>
+<body>
+<main id="lib"></main>
+<div id="studio" class="hidden"></div>
+<div id="sheetRoot"></div>
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k === "class") el.className = v; else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? "" : String(v)); }
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : String(c)); }
+  return el;
+}
+const store = { get(k, d) { try { const v = localStorage.getItem("ip_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("ip_" + k, JSON.stringify(v)); } catch (e) {} } };
+let SCRIPTS = store.get("scripts", []);
+const CFG = Object.assign({ size: 2.0, speed: 34, mode: "voice", mirror: false, countdown: 3, shade: "dark", quality: "1080" }, store.get("cfg", {}));
+const saveCfg = () => store.set("cfg", CFG);
+
+/* ---------- import: from the influanced app link (#import=...) or pasted text ---------- */
+function b64dec(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; const bin = atob(s); const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0)); return new TextDecoder().decode(bytes); }
+function cleanScript(o) {
+  const lines = (Array.isArray(o.lines) ? o.lines : String(o.text || "").split(/\n+/)).map((x) => String(x).trim()).filter(Boolean).slice(0, 200);
+  if (!lines.length) return null;
+  return { id: String(o.id || Math.random().toString(36).slice(2)), title: String(o.title || lines[0]).slice(0, 120), lines, lang: String(o.lang || "").slice(0, 12), at: Date.now() };
+}
+function addScripts(list) {
+  const fresh = list.map(cleanScript).filter(Boolean);
+  const ids = new Set(fresh.map((x) => x.id));
+  SCRIPTS = fresh.concat(SCRIPTS.filter((x) => !ids.has(x.id))).slice(0, 300);
+  store.set("scripts", SCRIPTS); return fresh.length;
+}
+function importFromHash() {
+  const m = location.hash.match(/import=([A-Za-z0-9_\-]+)/); if (!m) return 0;
+  let n = 0;
+  try { const data = JSON.parse(b64dec(m[1])); n = addScripts(Array.isArray(data.scripts) ? data.scripts : []); } catch (e) { n = -1; }
+  history.replaceState(null, "", location.pathname + location.search);
+  return n;
+}
+function importPasted(text) {
+  text = text.trim(); if (!text) return 0;
+  try { const d = JSON.parse(text); if (d && Array.isArray(d.scripts)) return addScripts(d.scripts); } catch (e) {}
+  // plain text: blank line between scripts; first line is the title
+  return addScripts(text.split(/\n\s*\n/).map((block) => ({ text: block })));
+}
+
+/* ---------- library ---------- */
+let NOTICE = "";
+function renderLib() {
+  const lib = $("lib");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const paste = h("textarea", { id: "paste", placeholder: "Paste a script here. Each line is one teleprompter line. Leave an empty line between scripts." });
+  const addBtn = h("button", { class: "btn pri", type: "button", onclick: () => { const n = importPasted(paste.value); NOTICE = n > 0 ? n + (n === 1 ? " script added" : " scripts added") : "Nothing to add yet"; renderLib(); } }, "Add script");
+  lib.replaceChildren(
+    h("div", { class: "top" }, h("span", { class: "wm", "aria-label": "influanced" }, h("span", { class: "i" }, "ı"), "nfluanced"), h("span", { class: "sub" }, "Prompter")),
+    h("div", null, h("h1", null, "Ready to film"), h("p", { class: "sub" }, SCRIPTS.length ? SCRIPTS.length + (SCRIPTS.length === 1 ? " script" : " scripts") + " on this phone" : "Send scripts from your influanced app, or paste one below.")),
+    NOTICE ? h("p", { class: "note", style: "color:#8C8CFF" }, NOTICE) : null,
+    !standalone ? h("p", { class: "note" }, "Tip: tap Share, then Add to Home Screen, to use this like an app.") : null,
+    SCRIPTS.length ? h("div", { class: "list" }, SCRIPTS.map((s) => h("div", { class: "row", style: "flex-wrap:nowrap" },
+      h("button", { class: "item", type: "button", onclick: () => openStudio(s) }, h("div", { style: "flex:1;min-width:0" }, h("div", { class: "t", dir: "auto" }, s.title), h("div", { class: "m" }, s.lines.length + " lines · ~" + Math.max(5, Math.round(s.lines.join(" ").split(/\s+/).length / 2.3)) + "s")), h("span", { class: "go" }, "●")),
+      h("button", { class: "del", type: "button", "aria-label": "Delete " + s.title, onclick: () => { if (confirm("Delete \"" + s.title + "\"?")) { SCRIPTS = SCRIPTS.filter((x) => x.id !== s.id); store.set("scripts", SCRIPTS); renderLib(); } } }, "×"))))
+      : h("div", { class: "empty" }, h("b", { style: "color:#fff" }, "No scripts yet"), "In the influanced app, open a script and tap Send to Prompter. Or paste one below."),
+    h("div", { class: "stack" }, paste),
+    h("div", { class: "row" }, addBtn, h("button", { class: "btn", type: "button", onclick: () => openStudio({ id: "test", title: "Test", lines: ["This is a quick test.", "Say these words out loud and watch the text follow you.", "When you're done, tap the red button to stop."] }) }, "Try a test")),
+    h("p", { class: "note" }, "Everything stays on this phone. The camera and microphone are only used while you film."));
+  NOTICE = "";
+}
+
+/* ---------- voice tracking (same matcher as the main app) ---------- */
+const vNorm = (w) => String(w).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+function vLev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } } return d[b.length]; }
+function vSame(a, b) { if (!a || !b) return false; if (a === b) return true; if (a.length >= 4 && b.length >= 4) { if (a.startsWith(b) || b.startsWith(a)) return true; return vLev(a, b) <= (Math.max(a.length, b.length) >= 8 ? 2 : 1); } return false; }
+function vScore(W, H, j) { if (!vSame(H[H.length - 1], W[j].n)) return 0; let s = 1, wi = j - 1, miss = 0; for (let hi = H.length - 2; hi >= 0 && wi >= 0 && miss < 3; hi--) { let f = -1; for (let k = wi; k >= Math.max(0, wi - 2); k--) if (vSame(H[hi], W[k].n)) { f = k; break; } if (f >= 0) { s++; wi = f - 1; } else miss++; } return s; }
+function vTrack(V, H) {
+  const W = V.words; if (!W.length || !H.length) return;
+  H = H.slice(-7); let best = -1, bs = 0; const lo = Math.max(0, V.p - 3), hi = Math.min(W.length - 1, V.p + 30);
+  for (let j = lo; j <= hi; j++) { const sc = vScore(W, H, j); if (sc > bs || (sc === bs && sc > 0 && Math.abs(j - V.p) < Math.abs(best - V.p))) { bs = sc; best = j; } }
+  const near = best >= V.p - 1 && best <= V.p + 4;
+  if (best >= 0 && (bs >= 2 || (bs === 1 && near && W[best].n.length >= 3))) { V.p = Math.max(V.p, best + 1); return; }
+  if (H.length >= 4) for (let j = 0; j < W.length; j++) { const sc = vScore(W, H, j); if (sc >= 4 && (bs < 4 || j < best)) { V.p = j + 1; return; } }
+}
+
+/* ---------- studio ---------- */
+let ST = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+async function openStudio(s) {
+  const words = [];
+  const view = s.lines.map((l, li) => l.split(/\s+/).filter(Boolean).map((w) => { const n = vNorm(w); return { w, i: n ? words.push({ n, line: li }) - 1 : -1 }; }));
+  ST = { s, words, view, p: 0, line: 0, y: 0, heard: [], interim: "", stream: null, rec: null, chunks: [], recAt: 0, timer: 0, sr: null, srOn: false, playing: false, raf: 0, msg: null, take: null, count: 0, lock: null };
+  $("lib").classList.add("hidden"); $("studio").classList.remove("hidden");
+  drawStudio();
+  await startCamera();
+  try { ST && navigator.wakeLock && (ST.lock = await navigator.wakeLock.request("screen")); } catch (e) {}
+}
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ST.msg = ["The camera isn't available", "Open this page in Safari (not inside another app) over https."]; return drawStudio(); }
+  const q = CFG.quality === "720" ? [720, 1280] : CFG.quality === "4k" ? [2160, 3840] : [1080, 1920];
+  try {
+    ST.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: q[1] }, height: { ideal: q[0] }, frameRate: { ideal: 30 } }, audio: { echoCancellation: true, noiseSuppression: true } });
+    if (!ST) { ST.stream.getTracks().forEach((t) => t.stop()); return; }
+    const v = $("cam"); if (v) { v.srcObject = ST.stream; v.play().catch(() => {}); }
+    const st = ST.stream.getVideoTracks()[0].getSettings(); ST.res = st.width && st.height ? Math.min(st.width, st.height) + "p" : "";
+  } catch (e) {
+    ST.msg = e && e.name === "NotAllowedError" ? ["Camera or microphone not allowed", "On iPhone: Settings → Safari → Camera and Microphone → Allow (or Ask). Then close this script and open it again."] : ["Couldn't open the camera", String(e && e.message || e)];
+  }
+  drawStudio();
+}
+function closeStudio() {
+  if (!ST) return;
+  stopVoice(); cancelAnimationFrame(ST.raf); clearInterval(ST.timer); clearInterval(ST.countT);
+  try { ST.rec && ST.rec.state !== "inactive" && ST.rec.stop(); } catch (e) {}
+  if (ST.stream) ST.stream.getTracks().forEach((t) => t.stop());
+  if (ST.take) URL.revokeObjectURL(ST.take.url);
+  try { ST.lock && ST.lock.release(); } catch (e) {}
+  ST = null; $("studio").classList.add("hidden"); $("studio").replaceChildren(); $("sheetRoot").replaceChildren(); $("lib").classList.remove("hidden"); renderLib();
+}
+/* voice */
+function startVoice() {
+  if (!SR) { ST.msg = ["Voice scrolling isn't supported here", "Update your iPhone (iOS 14.5 or later) and use Safari. You can still use Lines or Scroll."]; return drawStudio(); }
+  if (ST.srOn) return;
+  const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = ST.s.lang && !/-Latn$/.test(ST.s.lang) ? ST.s.lang : (navigator.language || "en-US");
+  r.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) ST.heard = ST.heard.concat(t.split(/\s+/).map(vNorm).filter(Boolean)).slice(-24); else interim += " " + t; }
+    ST.interim = interim.trim();
+    vTrack(ST, ST.heard.concat(ST.interim.split(/\s+/).map(vNorm).filter(Boolean))); applyVoice();
+  };
+  r.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { ST.srWant = false; ST.msg = ["Speech recognition is off", "On iPhone: Settings → Screen Time → Content & Privacy → Allowed Apps → turn on Siri & Dictation. Also turn on Settings → General → Keyboard → Enable Dictation."]; drawStudio(); } };
+  r.onend = () => { ST && (ST.srOn = false); if (ST && ST.srWant) setTimeout(() => { if (ST && ST.srWant && !ST.srOn) { try { r.start(); ST.srOn = true; } catch (e) {} } }, 250); else if (ST) drawStudio(); };
+  ST.sr = r; ST.srWant = true;
+  try { r.start(); ST.srOn = true; } catch (e) {}
+  drawStudio();
+}
+function stopVoice() { if (!ST || !ST.sr) return; ST.srWant = false; try { ST.sr.stop(); } catch (e) {} ST.srOn = false; }
+function applyVoice() {
+  if (!ST) return; const W = ST.words, p = ST.p;
+  const cur = CFG.mode === "voice" ? (p >= W.length ? ST.view.length : W[p].line) : ST.line;
+  document.querySelectorAll("#studio [data-w]").forEach((el) => { const i = +el.dataset.w; el.classList.toggle("said", CFG.mode === "voice" && i < p); el.classList.toggle("now", CFG.mode === "voice" && i === p); });
+  const lines = document.querySelectorAll("#studio .ln");
+  lines.forEach((el, li) => { el.classList.toggle("cur", CFG.mode === "scroll" || li === cur); el.classList.toggle("past", CFG.mode !== "scroll" && li < cur); });
+  const inner = document.querySelector("#studio .text .inner");
+  if (inner && CFG.mode !== "scroll") { const el = lines[cur] || document.querySelector("#studio .end"); if (el) inner.style.transform = "translateY(" + -el.offsetTop + "px)"; }
+  const pr = document.querySelector("#studio .prog span"); if (pr) pr.style.width = (CFG.mode === "voice" ? Math.min(1, p / Math.max(1, W.length)) : Math.min(1, ST.line / Math.max(1, ST.view.length))) * 100 + "%";
+  const hd = document.querySelector("#studio .heard"); if (hd) hd.textContent = ST.srOn ? ST.interim || "Listening…" : "";
+}
+/* scroll mode */
+function play(on) {
+  ST.playing = on; cancelAnimationFrame(ST.raf);
+  if (on) { let last = performance.now(); const tick = (t) => { if (!ST || !ST.playing) return; ST.y += ((t - last) / 1000) * CFG.speed; last = t; const inner = document.querySelector("#studio .text .inner"); if (inner) inner.style.transform = "translateY(" + -ST.y + "px)"; ST.raf = requestAnimationFrame(tick); }; ST.raf = requestAnimationFrame(tick); }
+}
+/* recording */
+function countdown(then) {
+  const n = +CFG.countdown || 0; if (!n) return then();
+  ST.count = n; drawStudio();
+  ST.countT = setInterval(() => { if (!ST) return; ST.count--; if (ST.count <= 0) { clearInterval(ST.countT); ST.count = 0; drawStudio(); then(); } else drawStudio(); }, 1000);
+}
+function toggleRecord() {
+  if (!ST.stream) { ST.msg = ["The camera isn't on", "Allow the camera, then open the script again."]; return drawStudio(); }
+  if (ST.rec) { try { ST.rec.stop(); } catch (e) {} return; }
+  if (CFG.mode === "voice" && SR) startVoice(); // must start inside the tap on iPhone
+  countdown(() => {
+    if (!ST) return;
+    const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+    const type = window.MediaRecorder && MediaRecorder.isTypeSupported ? types.find((t) => MediaRecorder.isTypeSupported(t)) : null;
+    let rec; try { rec = new MediaRecorder(ST.stream, Object.assign(type ? { mimeType: type } : {}, { videoBitsPerSecond: CFG.quality === "4k" ? 30000000 : 12000000 })); } catch (e) { ST.msg = ["Recording isn't supported", "Update iOS, or record with the Camera app while reading here."]; return drawStudio(); }
+    ST.chunks = []; ST.rec = rec; ST.recAt = Date.now();
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) ST.chunks.push(e.data); };
+    rec.onstop = () => {
+      if (!ST) return; clearInterval(ST.timer);
+      const mt = rec.mimeType || type || "video/mp4"; const blob = new Blob(ST.chunks, { type: mt }); ST.rec = null; play(false);
+      const ext = /mp4/.test(mt) ? "mp4" : "webm"; ST.takes = (ST.takes || 0) + 1;
+      if (ST.take) URL.revokeObjectURL(ST.take.url);
+      ST.take = { blob, url: URL.createObjectURL(blob), ext, secs: Math.round((Date.now() - ST.recAt) / 1000), name: (ST.s.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "take") + "-take-" + ST.takes + "." + ext };
+      openTake();
+    };
+    rec.start(1000);
+    ST.timer = setInterval(() => { const el = document.querySelector("#studio .rec-time"); if (el && ST) { const s = Math.floor((Date.now() - ST.recAt) / 1000); el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); } }, 500);
+    if (CFG.mode === "scroll") play(true);
+    drawStudio();
+  });
+}
+function openTake() {
+  const t = ST.take; const root = $("sheetRoot");
+  const close = () => root.replaceChildren();
+  const status = h("p", { class: "note" });
+  const save = h("button", { class: "btn pri", type: "button", onclick: async () => {
+    const file = new File([t.blob], t.name, { type: t.blob.type || "video/mp4" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); status.textContent = "Choose Save Video to put it in Photos."; } catch (e) { if (e.name !== "AbortError") status.textContent = "Sharing didn't work: " + e.message; } }
+    else { const a = h("a", { href: t.url, download: t.name }); document.body.append(a); a.click(); a.remove(); status.textContent = "Downloaded."; }
+  } }, "Save to Photos");
+  root.replaceChildren(h("div", { class: "sheet-bg" }, h("div", { class: "sheet", role: "dialog", "aria-label": "Your take" },
+    h("h3", null, "Take " + ST.takes + " · " + t.secs + " sec"),
+    h("video", { class: "review", src: t.url, controls: true, playsinline: true }),
+    h("div", { class: "row" }, save, h("button", { class: "btn", type: "button", onclick: () => { close(); ST.p = 0; ST.line = 0; ST.y = 0; ST.heard = []; drawStudio(); } }, "Film again")),
+    status, h("p", { class: "note" }, "Save each take you want to keep before filming again."))));
+}
+/* settings */
+function openSettings() {
+  const root = $("sheetRoot");
+  const slider = (k, min, max, step, label, fmt) => { const out = h("b", null, fmt(CFG[k])); return h("label", { class: "set" }, h("span", null, label, out), h("input", { type: "range", min, max, step, value: CFG[k], oninput: (e) => { CFG[k] = +e.target.value; out.textContent = fmt(CFG[k]); saveCfg(); drawStudio(); } })); };
+  const opts = (k, list) => h("div", { class: "row" }, list.map(([v, l]) => h("button", { class: "chip" + (String(CFG[k]) === String(v) ? " on" : ""), type: "button", onclick: () => { CFG[k] = v; saveCfg(); openSettings(); drawStudio(); if (k === "quality" && ST) { if (ST.stream) ST.stream.getTracks().forEach((t) => t.stop()); ST.stream = null; startCamera(); } } }, l)));
+  root.replaceChildren(h("div", { class: "sheet-bg", onclick: (e) => { if (e.target === e.currentTarget) root.replaceChildren(); } }, h("div", { class: "sheet", role: "dialog", "aria-label": "Settings" },
+    h("div", { class: "row", style: "justify-content:space-between" }, h("h3", null, "Settings"), h("button", { class: "btn sm", type: "button", onclick: () => root.replaceChildren() }, "Done")),
+    slider("size", 1.2, 3.6, 0.1, "Text size ", (v) => Math.round(v * 10) + ""),
+    slider("speed", 10, 120, 2, "Scroll speed ", (v) => v + ""),
+    h("span", { class: "lbl" }, "Video quality"), opts("quality", [["720", "720p"], ["1080", "1080p"], ["4k", "4K (if supported)"]]),
+    h("span", { class: "lbl" }, "Countdown"), opts("countdown", [[0, "Off"], [3, "3 sec"], [5, "5 sec"]]),
+    h("span", { class: "lbl" }, "Background behind text"), opts("shade", [["dark", "Dark"], ["light", "See-through"]]),
+    h("span", { class: "lbl" }, "Mirror text (glass rig)"), opts("mirror", [[false, "Off"], [true, "On"]]),
+    h("p", { class: "note" }, "Camera: " + (ST && ST.res ? ST.res : "starting…") + ". Read the line at the top of the screen, right under the camera."))));
+}
+function drawStudio() {
+  if (!ST) return;
+  const st = $("studio"); const recOn = !!ST.rec;
+  let cam = $("cam"); if (!cam) { cam = h("video", { id: "cam", autoplay: true, muted: true, playsinline: true }); cam.muted = true; }
+  if (ST.stream && cam.srcObject !== ST.stream) { cam.srcObject = ST.stream; cam.play().catch(() => {}); }
+  const modeBtn = (m, l) => h("button", { class: "chip" + (CFG.mode === m ? " on" : ""), type: "button", onclick: () => { if (CFG.mode === "voice" && m !== "voice") stopVoice(); CFG.mode = m; saveCfg(); ST.y = 0; play(false); drawStudio(); } }, l);
+  const inner = h("div", { class: "inner", style: "font-size:" + CFG.size + "rem" + (CFG.mode === "scroll" ? ";transform:translateY(" + -ST.y + "px)" : "") },
+    ST.view.map((ws) => h("div", { class: "ln", dir: "auto" }, ws.map((x, k) => [k ? " " : "", x.i >= 0 ? h("span", { "data-w": String(x.i) }, x.w) : x.w]))), h("div", { class: "end" }, "— end —"));
+  const text = h("div", { class: "text noanim" + (CFG.mirror ? " mirror" : "") }, inner);
+  const zones = CFG.mode === "lines" ? h("div", { class: "tapzones" }, h("div", { onclick: () => { ST.line = Math.max(0, ST.line - 1); applyVoice(); } }), h("div", { onclick: () => { ST.line = Math.min(ST.view.length, ST.line + 1); applyVoice(); } })) : null;
+  const left = CFG.mode === "voice" ? h("button", { class: "round" + (ST.srOn ? " on" : ""), type: "button", onclick: () => { ST.srOn || ST.srWant ? stopVoice() : startVoice(); setTimeout(drawStudio, 50); } }, ST.srOn ? "Mic on" : "Mic off")
+    : CFG.mode === "scroll" ? h("button", { class: "round" + (ST.playing ? " on" : ""), type: "button", onclick: () => { play(!ST.playing); drawStudio(); } }, ST.playing ? "Pause" : "Scroll")
+    : h("button", { class: "round", type: "button", onclick: () => { ST.line = Math.min(ST.view.length, ST.line + 1); applyVoice(); } }, "Next");
+  st.replaceChildren(cam, h("div", { class: "shade" + (CFG.shade === "light" ? " light" : "") }), h("span", { class: "lens" }, "● look here"),
+    h("div", { class: "bar" },
+      h("button", { class: "chip", type: "button", onclick: closeStudio, "aria-label": "Close" }, "✕"),
+      recOn ? h("span", { class: "rec-time" }, "0:00") : h("div", { class: "seg" }, modeBtn("voice", "Voice"), modeBtn("lines", "Lines"), modeBtn("scroll", "Scroll")),
+      h("span", { class: "sp" }),
+      h("button", { class: "chip", type: "button", onclick: () => { ST.p = 0; ST.line = 0; ST.y = 0; ST.heard = []; play(false); drawStudio(); } }, "↺"),
+      h("button", { class: "chip", type: "button", onclick: openSettings }, "Aa")),
+    text, zones, h("div", { class: "prog" }, h("span")), h("div", { class: "heard" }),
+    h("div", { class: "bottom" }, h("div", { class: "side" }, left),
+      h("button", { class: "shutter" + (recOn ? " on" : ""), type: "button", "aria-label": recOn ? "Stop recording" : "Start recording", onclick: toggleRecord }, h("span")),
+      h("div", { class: "side" }, h("span", { class: "note", style: "text-align:center" }, ST.res || ""))),
+    ST.msg ? h("div", { class: "msg", role: "alert" }, h("b", null, ST.msg[0]), h("span", null, ST.msg[1]), h("div", { class: "row" }, h("button", { class: "btn sm", type: "button", onclick: () => { ST.msg = null; drawStudio(); } }, "OK"))) : null,
+    ST.count ? h("div", { class: "count" }, String(ST.count)) : null);
+  applyVoice();
+  requestAnimationFrame(() => { const t = document.querySelector("#studio .text"); if (t) t.classList.remove("noanim"); });
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && ST && ST.rec) { try { ST.rec.stop(); } catch (e) {} } });
+
+const n = importFromHash();
+if (n > 0) NOTICE = n + (n === 1 ? " script added from influanced" : " scripts added from influanced");
+else if (n < 0) NOTICE = "That link didn't work. Send the scripts again from the app.";
+renderLib();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
