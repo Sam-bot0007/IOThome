@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="influanced"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app-180.png"><link rel="icon" href="app-192.png"><style>:root{box-sizing:border-box}body{margin:0}</style><script>/* iPhone app runtime: what Claude provides inside claude.ai, done with the phone's own browser features. */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="influanced"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app-180.png"><link rel="icon" href="app-192.png"><style>:root{box-sizing:border-box}body{margin:0}</style><script>window.__BUILD="1796626877";/* iPhone app runtime: what Claude provides inside claude.ai, done with the phone's own browser features. */
 window.__INFL_APP = true;
 (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, dictation = null;
@@ -121,6 +121,15 @@ window.__INFL_APP = true;
   } : null;
   window.claude = { use: async function (n) { return ({ dictation: dictation, downloads: downloads, sample: sample, mcp: mcp })[n] || null; } };
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+  /* Auto-update: when the app opens or comes back to the front, check for a newer version and load it. */
+  var chk = 0, upd = function () {
+    if (location.protocol !== "https:" || Date.now() - chk < 20000) return; chk = Date.now();
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (v && v.build && window.__BUILD && v.build !== window.__BUILD && !document.querySelector(".prompter")) { try { if (sessionStorage.getItem("infl.upd") === v.build) return; sessionStorage.setItem("infl.upd", v.build); } catch (e) {} location.reload(); }
+    }).catch(function () {});
+  };
+  window.addEventListener("load", function () { setTimeout(upd, 1500); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") upd(); });
 })();
 </script></head><body>
 <title>Influanced Studio</title>
@@ -1790,8 +1799,11 @@ function touchRecent(id) { if (!id) return; try { const r = recentGet().filter((
 const RESUME_TODO = { idea: "Decide if you'll make it", selected: "Finish the script", scripted: "Film it", filmed: "Send it to your editors", editing: "Finish the edit", edited: "Add the caption and post" };
 function recentVideos(n) {
   const seen = new Map(recentGet().map((x) => [x.id, x.at]));
-  return S.scripts.filter((s) => stageOf(s) !== "posted" && (seen.has(s.id) || (s.movedAt && stageOf(s) !== "idea")))
-    .map((s) => ({ s, at: Math.max(seen.get(s.id) || 0, s.movedAt || 0) })).sort((a, b) => b.at - a.at).slice(0, n).map((x) => x.s);
+  // Opened or moved most recently first; then the furthest-along unfinished videos, so the list is never empty
+  const RANK = { editing: 6, filmed: 5, edited: 4, scripted: 3, selected: 2, idea: 1 };
+  return S.scripts.filter((s) => stageOf(s) !== "posted" && (stageOf(s) !== "idea" || seen.has(s.id)))
+    .map((s) => ({ s, at: Math.max(seen.get(s.id) || 0, s.movedAt || 0), r: RANK[stageOf(s)] || 0 }))
+    .sort((a, b) => b.at - a.at || b.r - a.r || (b.s.createdAt || 0) - (a.s.createdAt || 0)).slice(0, n).map((x) => x.s);
 }
 function resumeSection() {
   const list = recentVideos(3); if (!list.length) return null;
