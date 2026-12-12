@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="influanced"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app-180.png"><link rel="icon" href="app-192.png"><style>:root{box-sizing:border-box}body{margin:0}</style><script>window.__BUILD="1796627131";/* iPhone app runtime: what Claude provides inside claude.ai, done with the phone's own browser features. */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="influanced"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app-180.png"><link rel="icon" href="app-192.png"><style>:root{box-sizing:border-box}body{margin:0}</style><script>window.__BUILD="1797092028";/* iPhone app runtime: what Claude provides inside claude.ai, done with the phone's own browser features. */
 window.__INFL_APP = true;
 (function () {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, dictation = null;
@@ -915,12 +915,21 @@ const STARTERS = [
     cta: "Follow, and I'll show you how we do it for our clients.", broll: ["Long video timeline → many clips graphic", "Phone scrolling clips"], caption: "Clipping is the cheat code most businesses ignore." },
 ];
 
-const VOICE_RULES = `CREATOR-SPECIFIC RULES (these sit on top of the expert guides):
+const TALK_RULES = `SOUND LIKE A REAL PERSON TALKING (the most important rule: it overrides every guide and checklist in this prompt):
+- Write it the way this creator would actually say it out loud to one friend: one continuous chat, not a set of lines. Use contractions (I'm, didn't, that's), everyday words, and the small words that join thoughts together: "so", "and", "because", "which", "but then", "and honestly", "the thing is".
+- Every sentence follows from the one before. Read the whole thing as one paragraph: no jumps, no idea that comes from nowhere, nothing the viewer would have to work out. The opening leads straight into the next sentence, and the ending grows out of the story.
+- Tell it in the order it happened: where you were, what happened, what was said, what you thought, what you did, what changed. The lesson comes out of the story; don't announce it or list it.
+- Mix long flowing sentences with the odd short one. Never stack short punchy fragments like "Big mistake. Huge. Never again."
+- Nothing that sounds like a caption, a quote card, a slogan or a motivational poster. Never use: "Here's the thing", "Let that sink in", "Read that again", "Nobody talks about this", "It's not X, it's Y", "And that's when it hit me", "Plot twist", "game-changer", "journey", "unlock", "level up", "hustle".
+- The techniques in the guides (but/therefore turns, a strong opening, an ending that loops back) must be invisible. Don't start sentence after sentence with "But", "So" or "Therefore". The viewer should only notice a good story told by a real person.
+- Read it in your head at speaking speed. Any sentence that sounds written rather than said gets rewritten.`;
+const VOICE_RULES_BASE = `CREATOR-SPECIFIC RULES (these sit on top of the expert guides):
 - Short-form talking-head ("yapping") video for the creator's PERSONAL brand on Instagram Reels, TikTok and YouTube Shorts. First person: their own story, lessons, opinions and life. Their businesses come up as part of the story, never as an advert.
-- The creator speaks English as a second language: easy words that are easy to pronounce, natural spoken flow. One line = one breath (roughly 6-18 words). Never a list of disconnected one-liners.
+- The creator speaks English as a second language: easy words that are easy to pronounce. The teleprompter splits the words at breaths, but together they must read as one continuous, natural talk, never a list of disconnected one-liners.
 - Never invent facts, numbers, names, results or events about the creator. Missing facts become [placeholders] in square brackets.
 - Copy the mechanics of other creators, never their actual lines or catchphrases.
 - If a STYLE playbook is given, its rhythm, openings and structure override the general style advice. The creator's standing rules override everything.`;
+const VOICE_RULES = TALK_RULES + "\n\n" + VOICE_RULES_BASE;
 
 /* ---------- EXPERT WRITING GUIDES (MIT-licensed Markdown, published beside this page in guides/) ---------- */
 const GUIDE_FILES = [
@@ -959,11 +968,12 @@ function craftBlock(mode) {
   return "EXPERT WRITING GUIDES (follow them; where they mention other 'skills', those are the other guides included here):\n\n" + parts.map(([t, md]) => "===== " + t + " =====\n" + md).join("\n\n");
 }
 const SELF_CHECK = `BEFORE YOU ANSWER (do this privately, do not show drafts):
-1. Draft the script by following "HOW TO WRITE IT" and the guides.
-2. Check the draft against every checklist in the guides: the four hook killers and banned openers (hooks), the storytelling checklist (but/therefore beats, ending that loops, varied rhythm, one friend), the "Before you ship" list (real moment, third why, problem and pursuit longest, specific payoff), the reel shape (payoff held to the end, one CTA that fits the goal), simple words without flattening the rhythm, the spoken anti-AI pass, and the word budget for the target length.
-3. Fix every failure and check again. Repeat until everything passes.
-4. Answer with only the final, ready-to-film version and the list of checks it passed.`;
-const CHECKS_SHAPE = `[8-12 objects {"name": short check name, "pass": true, "note": string (a few plain words on how this script meets it, e.g. the exact hook line or the but/therefore turn)}]`;
+1. Plan with the guides (the real moment, the angle, where it ends), then write "spoken" first: the whole video as one continuous piece of talk, following "SOUND LIKE A REAL PERSON TALKING".
+2. Check it against the guides: the hook killers and banned openers, the real moment and third why, the ending, one call to action that fits the goal, simple words, the spoken anti-AI pass, and the word budget for the target length.
+3. Flow check: read "spoken" from the first word to the last as if you were saying it. Fix any sentence that doesn't follow from the one before, sounds written, sounds like a slogan, or could be cut without the story noticing. If a rule from the guides makes it sound stiffer, the natural version wins.
+4. Only then cut "hooks", "sections" and "cta" out of "spoken", word for word, so the teleprompter reads exactly that talk.
+5. Answer with only the final, ready-to-film version and the list of checks it passed.`;
+const CHECKS_SHAPE = `[8-12 objects, always including "Flows as one talk" and "Opening leads into the next line", {"name": short check name, "pass": true, "note": string (a few plain words on how this script meets it, e.g. the exact hook line or the but/therefore turn)}]`;
 const scriptReply = () => `{"checks": ${CHECKS_SHAPE}, "script": ${scriptShape()}}`;
 function readScriptReply(o) {
   if (!o || typeof o !== "object" || Array.isArray(o)) throw { code: "invalid_json" };
@@ -975,7 +985,7 @@ const PROCESS = `HOW TO WRITE IT (use the guides, in this order):
 1. Find the one real moment in the creator's profile; ask "why" three times and build on the third, raw answer. If the facts aren't in the profile, use [placeholders]; never invent biography.
 2. Choose the uncommon lens (angle) before writing.
 3. Write the last line first (a shareable line that loops back into the hook), then a working first line.
-4. Body: problem, then pursuit, then payoff, joined with BUT / THEREFORE beats, never "and then". Problem and pursuit take most of the time; the payoff is the shortest.
+4. Body: problem, then pursuit, then payoff, linked by cause and contrast (the BUT / THEREFORE logic, felt by the listener, not spelled out), never a flat "and then... and then". Problem and pursuit take most of the time; the payoff is the shortest.
 5. Write 3 hooks from 3 different patterns, each passing the four hook killers, none using a banned opener.
 6. One call to action that fits the goal (LEAD: say the keyword out loud and put it on screen in the last 3 seconds; echo a hook word so the replay loops).
 7. Fit the word budget: about 2 words per second (30s ≈ 60-75 words, 45s ≈ 110-130, 60s ≈ 150-170), counting hook + body + CTA.
@@ -1491,16 +1501,16 @@ function appLangCard() {
 /* ---------- STORY MODE: "story from a real moment" (trained on a 925K-view talking-head reel, 11.6% like rate) ---------- */
 const STORY_MODE = () => (S.profile.writeMode || "story") === "story";
 const STORY_BLOCK = `STORY MODE: "story from a real moment". This is the creator's chosen style and it overrides any advice above about formula hooks, "you"-framed openers or short choppy lines.
-It is modelled on top talking-head storytellers (reference reel: 925K views, 107K likes, an 11.6% like rate, 92 seconds). How it works:
-1. MOMENT = THE HOOK. The first one or two sentences drop the viewer into a specific, ordinary, real scene from the creator's life: when, where, who, what just happened. The shape is like "We just finished dinner and I got a text from my mom." No claim, no "here's why", no greeting, no question to the viewer.
+It is modelled on top talking-head storytellers (reference reel: 925K views, 107K likes, an 11.6% like rate, 92 seconds). This is the usual flow, not boxes to fill: use the parts the story needs, in the order that feels natural, joined so the listener never feels a gear change.
+1. MOMENT = THE HOOK. The first one or two sentences drop the viewer into a specific, ordinary, real scene from the creator's life: when, where, who, what just happened. Plain and ordinary, like how you'd start telling a friend what happened yesterday. No claim, no "here's why", no greeting, no question to the viewer.
 2. REAL WORDS. Quote what someone actually said or wrote (a text, a voice note, a client, a parent, a partner), word for word, as given in the profile. If the profile has no real quote for this moment, write [the exact words they said] as a placeholder. Never invent a quote, a person or an event.
-3. REVEAL. The raw thing the creator never says out loud about that moment, e.g. the shape "The thing she doesn't realise is that the reason I'm here is because of her."
-4. TURN. One bridge sentence that hands the moment to the viewer, e.g. the shape "But the thing I want you to understand about this message is..."
+3. REVEAL. The raw thing the creator never says out loud about that moment, said in their own words.
+4. TURN. Where the story starts to matter for the viewer too. It should slide in naturally from what came before, never a stock bridge line.
 5. FEELING + STAKES. An honest feeling (fear, urgency, guilt, gratitude), then why it matters for the viewer's own life and the people around them. Let it build and escalate.
 6. LAST LINE. One line or question worth quoting that hits hardest. The caption repeats it. Any call to action is soft and short after it, or it is the close itself.
-VOICE: talk like a voice note to one close friend. Long, flowing sentences are good, mixed with short punches. Natural repetition and spoken connectors ("and you have to understand", "the thing is", "very, very") are fine when they sound real. One emotion carries the whole video. NO lists, NO "3 tips", NO "here's what I learned", NO formula hooks, NO motivational-poster lines.
+VOICE: talk like a voice note to one close friend. Long, flowing sentences are good, mixed with short punches. Natural repetition and spoken connectors are fine when they sound real. One emotion carries the whole video. NO lists, NO "3 tips", NO "here's what I learned", NO formula hooks, NO motivational-poster lines.
 Length: 45-90 seconds suits this style. Keep the words simple for a second-language speaker, but never chop the story into disconnected one-liners.
-Copy the mechanics, never the reference reel's actual words.`;
+Copy the mechanics, never the reference reel's actual words, and never reuse stock phrasing from one script to the next.`;
 const STORY_CHECKS = ` Story checks (all must pass): the first sentence puts the viewer inside a real scene; it quotes real words someone said (or a [placeholder] for them); it has a raw reveal; one clear turn to the viewer; an honest feeling with rising stakes; a last line worth quoting that the caption repeats; no lists or tips; no invented quotes, people or events; it sounds like a voice note, not a speech.`;
 const processNow = () => STORY_MODE() ? PROCESS + `
 STORY MODE ORDER: the hook is the MOMENT (a real scene). The body runs REAL WORDS -> REVEAL -> TURN -> FEELING + STAKES -> LAST LINE.` : PROCESS;
@@ -1508,14 +1518,28 @@ const selfCheckNow = () => SELF_CHECK + (STORY_MODE() ? STORY_CHECKS : "");
 const storyBlockNow = () => STORY_MODE() ? "\n" + STORY_BLOCK + "\n" : "";
 
 const PARTS = ["STAKE", "PROBLEM", "PURSUIT", "PAYOFF", "MOMENT", "REAL WORDS", "REVEAL", "TURN", "STAKES", "LAST LINE"];
-const scriptShape = () => `{"title": string (max 8 words), "pillar": one of ${JSON.stringify(pillars())}, "format": string, "lens": string (1 sentence: the uncommon angle this script takes), "hooks": [${STORY_MODE() ? "3 different opening scenes (each 1-2 spoken sentences that drop the viewer into the real moment), strongest first" : "3 hooks from 3 different patterns, strongest first; each may be 1-2 short spoken sentences"}], "hookPoint": string (the talking point for the hook${STORY_MODE() ? ": the real scene it drops the viewer into" : ": what it must make the viewer think in the first 2 seconds"}), "sections": ${STORY_MODE() ? `[4-5 objects in this order (story from a real moment): {"part": one of "REAL WORDS" (continue the scene and quote what was said), "REVEAL", "TURN", "STAKES", "LAST LINE", "time": time range like "5-20s", "point": the talking point in one plain sentence, "lines": [the EXACT spoken words for this part, word for word, one breath per line; flowing sentences are fine]}]` : `[3-4 objects in this order, following the guides' reel shape and problem-pursuit-payoff arc: {"part": one of "STAKE" (optional, 1 line on why it matters to the viewer), "PROBLEM", "PURSUIT", "PAYOFF", "time": time range like "3-10s", "point": the talking point in one plain sentence (what this part must say or make the viewer feel), "lines": [the EXACT spoken words for this part, word for word, one breath per line]}]`}, "cta": string (the exact closing line: one ask that fits the goal, echoing a word from the hook), "ctaPoint": string (talking point for the close), "keyword": string (the comment keyword for LEAD goals, else ""), "onScreen": [3-6 on-screen text cards, 6 words or fewer each, in order], "broll": [3-5 short shot ideas for the editors], "caption": string (1-2 sentences for the post; for LEAD the first line repeats the keyword), "tip": string (one delivery tip for filming this one)}`;
+const scriptShape = () => `{"title": string (max 8 words), "pillar": one of ${JSON.stringify(pillars())}, "format": string, "lens": string (1 sentence: the uncommon angle this script takes), "spoken": string (WRITE THIS FIRST: the whole video exactly as it will be said, first word to last, as one continuous natural talk in 3-6 short paragraphs; everything below is cut from it word for word), "hooks": [3 openings, strongest first. The FIRST is exactly the first 1-2 sentences of "spoken". The other two are ${STORY_MODE() ? "different opening scenes" : "openings from different hook patterns"} that lead into the SAME next sentence of "spoken" just as naturally], "hookPoint": string (the talking point for the hook${STORY_MODE() ? ": the real scene it drops the viewer into" : ": what it must make the viewer think in the first 2 seconds"}), "sections": ${STORY_MODE() ? `[4-5 objects in this order (story from a real moment): {"part": one of "REAL WORDS" (continue the scene and quote what was said), "REVEAL", "TURN", "STAKES", "LAST LINE", "time": time range like "5-20s", "point": the talking point in one plain sentence, "lines": [the exact words of "spoken" for this part, in order, usually one full sentence per line (split a long sentence only at a comma)]}] (the sections cover everything AFTER the first hook and BEFORE the cta: never repeat the hook or the cta inside them)` : `[3-4 objects in this order, following the guides' reel shape and problem-pursuit-payoff arc: {"part": one of "STAKE" (optional, 1 line on why it matters to the viewer), "PROBLEM", "PURSUIT", "PAYOFF", "time": time range like "3-10s", "point": the talking point in one plain sentence (what this part must say or make the viewer feel), "lines": [the exact words of "spoken" for this part, in order, usually one full sentence per line (split a long sentence only at a comma)]}] (the sections cover everything AFTER the first hook and BEFORE the cta: never repeat the hook or the cta inside them)`}, "cta": string (the exact last sentence or two of "spoken": the close, with one ask that fits the goal), "ctaPoint": string (talking point for the close), "keyword": string (the comment keyword for LEAD goals, else ""), "onScreen": [3-6 on-screen text cards, 6 words or fewer each, in order], "broll": [3-5 short shot ideas for the editors], "caption": string (1-2 sentences for the post; for LEAD the first line repeats the keyword), "tip": string (one delivery tip for filming this one)}`;
 
 function normSections(v) {
   if (!Array.isArray(v)) return null;
   const out = v.slice(0, 6).map((x) => ({ part: PARTS.includes(String(x && x.part).toUpperCase()) ? String(x.part).toUpperCase() : str(x && x.part, 20).toUpperCase() || "BODY", time: str(x && x.time, 20), point: str(x && x.point, 300), lines: arr(x && x.lines).slice(0, 20) })).filter((x) => x.lines.length || x.point);
   return out.length ? out : null;
 }
-function secLines(o) { const secs = normSections(o && o.sections); return secs ? secs.flatMap((x) => x.lines) : arr(o && o.lines); }
+function secLines(o) {
+  const secs = normSections(o && o.sections); let ls = secs ? secs.flatMap((x) => x.lines) : arr(o && o.lines);
+  // Models sometimes repeat the opening or the close inside the body: drop those copies so nothing is said twice
+  const key = (t) => String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const words = (t) => key(t).split(" ").filter(Boolean);
+  const hook = words(arr(o && o.hooks)[0]), cta = words(o && o.cta);
+  const strip = (from, w, end) => { if (!w.length) return from; const out = from.slice(); let acc = [];
+    for (let i = 0; i < out.length; i++) { const k = end ? out.length - 1 - i : i; acc = end ? words(out[k]).concat(acc) : acc.concat(words(out[k]));
+      if (acc.length > w.length) break;
+      const same = end ? acc.join(" ") === w.slice(w.length - acc.length).join(" ") : acc.join(" ") === w.slice(0, acc.length).join(" ");
+      if (!same) break; if (acc.length === w.length) return end ? out.slice(0, k) : out.slice(k + 1); }
+    return from; };
+  ls = strip(strip(ls, hook, false), cta, true);
+  return ls;
+}
 function normScript(o, extra = {}) {
   const hooks = arr(o.hooks).slice(0, 5);
   return {
@@ -1523,7 +1547,7 @@ function normScript(o, extra = {}) {
     title: str(o.title, 120) || "Untitled", pillar: pillars().includes(o.pillar) ? o.pillar : (extra.pillar || pillars()[0]),
     format: str(o.format, 60), hooks: hooks.length ? hooks : ["[hook]"], hookIdx: 0,
     lines: secLines(o).slice(0, 60), sections: normSections(o.sections), hookPoint: str(o.hookPoint, 300), ctaPoint: str(o.ctaPoint, 300), cta: str(o.cta, 200), broll: arr(o.broll).slice(0, 8),
-    caption: str(o.caption, 600), tip: str(o.tip, 300), lens: str(o.lens, 300), keyword: str(o.keyword, 30).replace(/[^A-Za-z0-9 ]/g, "").trim().toUpperCase(), onScreen: arr(o.onScreen).slice(0, 8), ...extra,
+    caption: str(o.caption, 600), tip: str(o.tip, 300), spoken: str(o.spoken, 6000), lens: str(o.lens, 300), keyword: str(o.keyword, 30).replace(/[^A-Za-z0-9 ]/g, "").trim().toUpperCase(), onScreen: arr(o.onScreen).slice(0, 8), ...extra,
   };
 }
 function promptLines(s) { return [s.hooks[s.hookIdx || 0] || s.hooks[0], ...(s.lines || []), s.cta].filter(Boolean); }
